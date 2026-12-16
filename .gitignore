@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Jupyter / Colab
+.ipynb_checkpoints/
+
+# Данные (скачиваются заново ячейкой ноутбука / prepare_data.py)
+*.csv
+
+# Обученные модели и артефакты (воспроизводятся запуском ноутбука)
+*.joblib
+*.pt
+*.bin
+*.safetensors
+bpe.json
+checkpoints/
+results/
+
+# Секреты (токен Telegram-бота и т.п.)
+.env
+.env.*
+
+# Системные файлы
+.DS_Store
+Thumbs.db
+desktop.ini

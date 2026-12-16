@@ -1,0 +1,7 @@
+datasets
+pandas
+numpy
+scikit-learn
+nltk
+tokenizers==0.22.1
+joblib
