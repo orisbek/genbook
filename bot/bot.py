@@ -1,11 +1,15 @@
 """Telegram-бот: определяет жанр книги по описанию (TF-IDF + LinearSVC из ноутбука).
 
-Запуск:
-    1. Выполнить ноутбук colab/genbook.ipynb (создаёт colab/svm.joblib и colab/textprep.py).
-    2. Создать файл .env в корне проекта со строкой TELEGRAM_TOKEN=<токен от @BotFather>.
-    3. pip install -r bot/requirements.txt
-    4. python bot/bot.py
+Локальный запуск (long polling):
+    1. Создать файл .env в корне проекта со строкой TELEGRAM_TOKEN=<токен от @BotFather>.
+    2. pip install -r bot/requirements.txt
+    3. python bot/bot.py
+
+На сервере (webhook): задать TELEGRAM_TOKEN и WEBHOOK_URL (публичный https-адрес сервиса),
+бот слушает порт из переменной PORT. На Render WEBHOOK_URL подставляется сам из RENDER_EXTERNAL_URL.
+Модель colab/svm.joblib лежит в репозитории; после переобучения в ноутбуке её нужно закоммитить заново.
 """
+import hashlib
 import logging
 import os
 import re
@@ -107,7 +111,20 @@ def main():
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("help", help_cmd))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, on_text))
-    app.run_polling()
+    webhook_url = os.environ.get("WEBHOOK_URL") or os.environ.get("RENDER_EXTERNAL_URL")
+    if webhook_url:
+        token = app.bot.token
+        # секрет в заголовке запроса: чужие POST-запросы на этот адрес бот отбросит
+        secret = hashlib.sha256(token.encode()).hexdigest()[:32]
+        app.run_webhook(
+            listen="0.0.0.0",
+            port=int(os.environ.get("PORT", 8080)),
+            url_path="telegram",
+            webhook_url=webhook_url.rstrip("/") + "/telegram",
+            secret_token=secret,
+        )
+    else:
+        app.run_polling()
 
 
 if __name__ == "__main__":

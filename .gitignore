@@ -6,6 +6,8 @@ venv/
 
 # Jupyter / Colab
 .ipynb_checkpoints/
+# модель бота нужна на сервере, поэтому хранится в репозитории
+!colab/svm.joblib
 
 # Данные (скачиваются заново ячейкой ноутбука / prepare_data.py)
 *.csv
@@ -17,6 +19,8 @@ venv/
 *.safetensors
 bpe.json
 checkpoints/
+# модель бота нужна на сервере, поэтому хранится в репозитории
+!colab/svm.joblib
 results/
 
 # Секреты (токен Telegram-бота и т.п.)

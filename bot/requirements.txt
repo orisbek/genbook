@@ -1,5 +1,6 @@
-python-telegram-bot>=21
-scikit-learn
-nltk
-numpy
-joblib
+python-telegram-bot[webhooks]==22.8
+# must match the scikit-learn version colab/svm.joblib was trained with
+scikit-learn==1.7.2
+numpy==2.2.6
+joblib==1.6.0
+nltk==3.10.4
