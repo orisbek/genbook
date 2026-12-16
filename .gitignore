@@ -27,3 +27,6 @@ results/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Служебные скрипты сборки ноутбука
+scratch/

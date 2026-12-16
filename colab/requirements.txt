@@ -3,5 +3,9 @@ pandas
 numpy
 scikit-learn
 nltk
-tokenizers==0.22.1
+gensim==4.4.0
+matplotlib
 joblib
+torch
+transformers
+tokenizers>=0.22,<1
