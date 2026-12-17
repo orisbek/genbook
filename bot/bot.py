@@ -1,4 +1,4 @@
-"""Telegram-бот: определяет жанр книги по описанию (TF-IDF + LinearSVC из ноутбука).
+"""Telegram-бот: определяет жанр книги по описанию на английском, русском или казахском (TF-IDF + LinearSVC).
 
 Локальный запуск (long polling):
     1. Создать файл .env в корне проекта со строкой TELEGRAM_TOKEN=<токен от @BotFather>.
@@ -7,12 +7,11 @@
 
 На сервере (webhook): задать TELEGRAM_TOKEN и WEBHOOK_URL (публичный https-адрес сервиса),
 бот слушает порт из переменной PORT. На Render WEBHOOK_URL подставляется сам из RENDER_EXTERNAL_URL.
-Модель colab/svm.joblib лежит в репозитории; после переобучения в ноутбуке её нужно закоммитить заново.
+Модель colab/svm_multi.joblib (из colab/multilingual.py) лежит в репозитории; после переобучения её нужно закоммитить заново.
 """
 import hashlib
 import logging
 import os
-import re
 import sys
 from pathlib import Path
 
@@ -34,15 +33,29 @@ GENRES_RU = {
     "Self-Help & Wellness": "🌱 Саморазвитие и психология",
 }
 
-bundle = joblib.load(ROOT / "colab" / "svm.joblib")
+bundle = joblib.load(ROOT / "colab" / "svm_multi.joblib")
 model, variant = bundle["model"], bundle["variant"]
 
 HELP = (
-    "Пришлите мне описание (аннотацию) книги на английском языке, и я определю жанр.\n\n"
+    "Пришлите мне описание (аннотацию) книги на русском, казахском или английском, и я определю жанр.\n"
+    "Кітаптың аннотациясын қазақ, орыс немесе ағылшын тілінде жіберіңіз, мен жанрын анықтаймын.\n\n"
     "Я различаю 5 жанров:\n" + "\n".join(GENRES_RU.values()) + "\n\n"
     f"Лучше присылать текст от {MIN_WORDS} слов: чем длиннее описание, тем точнее ответ.\n"
-    "Модель: TF-IDF + линейный SVM, обучена на аннотациях Goodreads (macro-F1 ≈ 0.79 на тесте)."
+    "Модель: TF-IDF + линейный SVM, обучена на аннотациях Goodreads и их машинном переводе на русский и казахский."
 )
+
+
+KAZAKH_LETTERS = set("әіңғүұқөһ")
+LANG_NAMES = {"en": "🇬🇧 английский", "ru": "🇷🇺 русский", "kk": "🇰🇿 казахский"}
+
+
+def detect_lang(text):
+    letters = [c for c in text.lower() if c.isalpha()]
+    cyrillic = [c for c in letters if "а" <= c <= "я" or c == "ё" or c in KAZAKH_LETTERS]
+    if len(cyrillic) < 0.3 * max(len(letters), 1):
+        return "en"
+    # специфические казахские буквы в русском тексте не встречаются
+    return "kk" if sum(c in KAZAKH_LETTERS for c in cyrillic) >= max(2, 0.01 * len(cyrillic)) else "ru"
 
 
 def softmax(x):
@@ -69,19 +82,13 @@ async def help_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = update.message.text
     words = tokenize(text)
-    cyrillic = len(re.findall(r"[а-яёәіңғүұқөһ]", text.lower()))
-    if cyrillic > 0.3 * max(len(re.findall(r"[^\W\d_]", text)), 1):
-        await update.message.reply_text(
-            "Похоже, текст на русском или казахском. Модель обучена только на английских аннотациях, "
-            "поэтому ответ будет почти случайным. Пришлите, пожалуйста, описание на английском.")
-        return
     if len(words) < 3:
         await update.message.reply_text("Слишком короткий текст. Пришлите описание книги хотя бы из пары предложений.")
         return
 
     ranking = classify(text)
     (best, p_best), (second, p_second) = ranking[0], ranking[1]
-    lines = [f"Жанр: *{GENRES_RU[best]}*", ""]
+    lines = [f"Жанр: *{GENRES_RU[best]}*", f"Язык: {LANG_NAMES[detect_lang(text)]}", ""]
     for genre, p in ranking:
         bar = "█" * round(p * 10) + "░" * (10 - round(p * 10))
         lines.append(f"`{bar}` {GENRES_RU[genre]}")

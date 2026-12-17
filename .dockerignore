@@ -2,4 +2,4 @@
 !bot/bot.py
 !bot/requirements.txt
 !colab/textprep.py
-!colab/svm.joblib
+!colab/svm_multi.joblib

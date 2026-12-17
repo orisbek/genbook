@@ -21,6 +21,7 @@ bpe.json
 checkpoints/
 # модель бота нужна на сервере, поэтому хранится в репозитории
 !colab/svm.joblib
+!colab/svm_multi.joblib
 results/
 
 # Секреты (токен Telegram-бота и т.п.)
