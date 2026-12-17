@@ -1,4 +1,4 @@
-"""Предобработка. Этот же модуль импортирует Telegram-бот."""
+"""Алдын ала өңдеу. Осы модульді Telegram-бот та импорттайды."""
 import re
 from nltk.stem import SnowballStemmer
 from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
@@ -8,8 +8,8 @@ VARIANTS = ["basic", "no_stop", "no_stop_stem"]
 
 
 def tokenize(text):
-    text = re.sub(r"https?://\S+|\S+@\S+", " ", str(text).lower())  # убираем ссылки и email
-    return re.findall(r"[^\W\d_]+", text)  # только буквы
+    text = re.sub(r"https?://\S+|\S+@\S+", " ", str(text).lower())  # сілтемелер мен email-ді алып тастаймыз
+    return re.findall(r"[^\W\d_]+", text)  # тек әріптер
 
 
 def clean(text, variant):
